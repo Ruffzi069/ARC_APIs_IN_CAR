@@ -1,0 +1,40 @@
+### 1. Login as User A (capture this in Burp Proxy)
+POST http://127.0.0.1:8000/api/auth/login
+Content-Type: application/json
+
+{"username":"owner_a","password":"ArcLab-OwnerA-26!"}
+
+### 2. Login as User B
+POST http://127.0.0.1:8000/api/auth/login
+Content-Type: application/json
+
+{"username":"owner_b","password":"ArcLab-OwnerB-26!"}
+
+### 3. Use the access_token returned by login in the Authorization header.
+### Replace <USER_A_TOKEN> with the token captured from the login response.
+
+### 4. User A reads own vehicle (expected 200)
+GET http://127.0.0.1:8000/api/vehicles/veh_A
+Authorization: Bearer <USER_A_TOKEN>
+
+### 5. User A reads User B vehicle (secure 403; vulnerable 200)
+GET http://127.0.0.1:8000/api/vehicles/veh_B
+Authorization: Bearer <USER_A_TOKEN>
+
+### 6. User A attempts to unlock User B vehicle (secure 403; vulnerable 200)
+POST http://127.0.0.1:8000/api/vehicles/veh_B/commands
+Authorization: Bearer <USER_A_TOKEN>
+Content-Type: application/json
+
+{"command":"unlock"}
+
+### 7. View current identity
+GET http://127.0.0.1:8000/api/users/me
+Authorization: Bearer <USER_A_TOKEN>
+
+### 8. Verify valid OTA package
+POST http://127.0.0.1:8000/api/ota/verify
+Authorization: Bearer <USER_A_TOKEN>
+Content-Type: application/json
+
+{"package_id":"valid-update"}
